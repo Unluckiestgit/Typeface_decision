@@ -1,20 +1,776 @@
 package com.sample.rules
- 
-import com.sample.DroolsTest.Message;
- 
-rule "Hello World"
-    when
-        m : Message( status == Message.HELLO, myMessage : message )
-    then
-        System.out.println( myMessage );
-        m.setMessage( "Goodbye cruel world" );
-        m.setStatus( Message.GOODBYE );
-        update( m );
+
+declare Question
+    id            : String
+    text          : String
+    option1       : String
+    option2       : String
+    option3       : String
+    option4       : String
+    option5       : String
+    selectionMode : String
 end
 
-rule "GoodBye"
-    when
-        Message( status == Message.GOODBYE, myMessage : message )
-    then
-        System.out.println( myMessage );
+declare Answer
+    questionId : String
+    value      : String
+end
+
+declare Recommendation
+    category : String
+    fontName : String
+    reason   : String
+end
+
+function Recommendation buildRecommendation(String category, String fontName) {
+    Recommendation r = new Recommendation();
+    r.setCategory(category);
+    r.setFontName(fontName);
+    return r;
+}
+
+
+
+rule "Q00 - use case selection"
+when
+    not Answer()
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("USE_CASE");
+    q.setText("What project will you be using typeface for?");
+    q.setOption1("LOGO");
+    q.setOption2("BOOK");
+    q.setOption3("INFOGRAPHIC");
+    q.setOption4("NEWSPAPER");
+    q.setOption5("INVITATION");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+
+
+rule "LOGO-01 - choose sans serif or serif"
+when
+    Answer(questionId == "USE_CASE", value == "LOGO")
+    not Answer(questionId == "LOGO_STYLE")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("LOGO_STYLE");
+    q.setText("A sans serif, maybe? Or perhaps a serif?");
+    q.setOption1("SANS_SERIF");
+    q.setOption2("SERIF");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "LOGO-02 - geometric sans serif"
+when
+    Answer(questionId == "LOGO_STYLE", value == "SANS_SERIF")
+    not Answer(questionId == "LOGO_GEOMETRIC")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("LOGO_GEOMETRIC");
+    q.setText("You like geometrics?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "LOGO-03 - Futura preference"
+when
+    Answer(questionId == "LOGO_GEOMETRIC", value == "YES")
+    not Answer(questionId == "LOGO_FUTURA")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("LOGO_FUTURA");
+    q.setText("Do you like Futura?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "LOGO-04 - neo grotesk"
+when
+    Answer(questionId == "LOGO_GEOMETRIC", value == "NO")
+    not Answer(questionId == "LOGO_NEO_GROTESK")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("LOGO_NEO_GROTESK");
+    q.setText("A neo-grotesk perhaps?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "LOGO-05 - humanistic character"
+when
+    Answer(questionId == "LOGO_STYLE", value == "SERIF")
+    not Answer(questionId == "LOGO_HUMANISTIC")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("LOGO_HUMANISTIC");
+    q.setText("Something humanistic, then?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "LOGO-06 - classic character"
+when
+    Answer(questionId == "LOGO_HUMANISTIC", value == "NO")
+    not Answer(questionId == "LOGO_CLASSIC")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("LOGO_CLASSIC");
+    q.setText("How about something classic?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+
+rule "LOGO-R01 - Futura"
+when
+    Answer(questionId == "USE_CASE", value == "LOGO")
+    Answer(questionId == "LOGO_GEOMETRIC", value == "YES")
+    Answer(questionId == "LOGO_FUTURA", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("LOGO", "Futura"));
+end
+
+rule "LOGO-R02 - Metro"
+when
+    Answer(questionId == "USE_CASE", value == "LOGO")
+    Answer(questionId == "LOGO_GEOMETRIC", value == "YES")
+    Answer(questionId == "LOGO_FUTURA", value == "NO")
+    not Recommendation()
+then
+    insert(buildRecommendation("LOGO", "Metro"));
+end
+
+rule "LOGO-R03 - Helvetica"
+when
+    Answer(questionId == "USE_CASE", value == "LOGO")
+    Answer(questionId == "LOGO_GEOMETRIC", value == "NO")
+    Answer(questionId == "LOGO_NEO_GROTESK", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("LOGO", "Helvetica"));
+end
+
+rule "LOGO-R04 - Franklin Gothic"
+when
+    Answer(questionId == "USE_CASE", value == "LOGO")
+    Answer(questionId == "LOGO_GEOMETRIC", value == "NO")
+    Answer(questionId == "LOGO_NEO_GROTESK", value == "NO")
+    not Recommendation()
+then
+    insert(buildRecommendation("LOGO", "Franklin Gothic"));
+end
+
+rule "LOGO-R05 - humanistic serif"
+when
+    Answer(questionId == "USE_CASE", value == "LOGO")
+    Answer(questionId == "LOGO_STYLE", value == "SERIF")
+    Answer(questionId == "LOGO_HUMANISTIC", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("LOGO", "Garamond"));
+end
+
+rule "LOGO-R06 - Bodoni"
+when
+    Answer(questionId == "USE_CASE", value == "LOGO")
+    Answer(questionId == "LOGO_STYLE", value == "SERIF")
+    Answer(questionId == "LOGO_HUMANISTIC", value == "NO")
+    Answer(questionId == "LOGO_CLASSIC", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("LOGO", "Bodoni"));
+end
+
+rule "LOGO-R07 - Didot"
+when
+    Answer(questionId == "USE_CASE", value == "LOGO")
+    Answer(questionId == "LOGO_STYLE", value == "SERIF")
+    Answer(questionId == "LOGO_HUMANISTIC", value == "NO")
+    Answer(questionId == "LOGO_CLASSIC", value == "NO")
+    not Recommendation()
+then
+    insert(buildRecommendation("LOGO", "Didot"));
+end
+
+
+
+rule "BOOK-01 - level of uncertainty"
+when
+    Answer(questionId == "USE_CASE", value == "BOOK")
+    not Answer(questionId == "BOOK_DOUBT")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("BOOK_DOUBT");
+    q.setText("Are you completely in doubt?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "BOOK-02 - opinion on Eric Gill"
+when
+    Answer(questionId == "BOOK_DOUBT", value == "YES")
+    not Answer(questionId == "BOOK_GILL")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("BOOK_GILL");
+    q.setText("What is your opinion of Eric Gill?");
+    q.setOption1("GOOD");
+    q.setOption2("BAD");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "BOOK-03 - usability"
+when
+    Answer(questionId == "BOOK_DOUBT", value == "NO")
+    not Answer(questionId == "BOOK_USABILITY")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("BOOK_USABILITY");
+    q.setText("A champion in usability, perhaps?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "BOOK-04 - sans serif selection"
+when
+    Answer(questionId == "BOOK_USABILITY", value == "NO")
+    not Answer(questionId == "BOOK_SANS")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("BOOK_SANS");
+    q.setText("So you want a sans serif, is that the case?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "BOOK-05 - semi-sans / semi-serif preference"
+when
+    Answer(questionId == "BOOK_SANS", value == "NO")
+    not Answer(questionId == "BOOK_SEMI")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("BOOK_SEMI");
+    q.setText("How do the words semi-sans, semi-serif sound?");
+    q.setOption1("GOOD");
+    q.setOption2("BAD");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "BOOK-06 - larger x-height"
+when
+    Answer(questionId == "BOOK_SEMI", value == "BAD")
+    not Answer(questionId == "BOOK_LARGE_EYE")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("BOOK_LARGE_EYE");
+    q.setText("But perhaps one would want a larger eye?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+
+rule "BOOK-R01 - Joanna"
+when
+    Answer(questionId == "USE_CASE", value == "BOOK")
+    Answer(questionId == "BOOK_DOUBT", value == "YES")
+    Answer(questionId == "BOOK_GILL", value == "GOOD")
+    not Recommendation()
+then
+    insert(buildRecommendation("BOOK", "Joanna"));
+end
+
+rule "BOOK-R02 - Minion"
+when
+    Answer(questionId == "USE_CASE", value == "BOOK")
+    Answer(questionId == "BOOK_DOUBT", value == "YES")
+    Answer(questionId == "BOOK_GILL", value == "BAD")
+    not Recommendation()
+then
+    insert(buildRecommendation("BOOK", "Minion"));
+end
+
+rule "BOOK-R03 - Optima"
+when
+    Answer(questionId == "USE_CASE", value == "BOOK")
+    Answer(questionId == "BOOK_DOUBT", value == "NO")
+    Answer(questionId == "BOOK_USABILITY", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("BOOK", "Optima"));
+end
+
+rule "BOOK-R04 - Helvetica"
+when
+    Answer(questionId == "USE_CASE", value == "BOOK")
+    Answer(questionId == "BOOK_USABILITY", value == "NO")
+    Answer(questionId == "BOOK_SANS", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("BOOK", "Helvetica"));
+end
+
+rule "BOOK-R05 - Sabon"
+when
+    Answer(questionId == "USE_CASE", value == "BOOK")
+    Answer(questionId == "BOOK_SANS", value == "NO")
+    Answer(questionId == "BOOK_SEMI", value == "GOOD")
+    not Recommendation()
+then
+    insert(buildRecommendation("BOOK", "Sabon"));
+end
+
+rule "BOOK-R06 - Garamond"
+when
+    Answer(questionId == "USE_CASE", value == "BOOK")
+    Answer(questionId == "BOOK_SANS", value == "NO")
+    Answer(questionId == "BOOK_SEMI", value == "BAD")
+    Answer(questionId == "BOOK_LARGE_EYE", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("BOOK", "Garamond"));
+end
+
+rule "BOOK-R07 - Caslon"
+when
+    Answer(questionId == "USE_CASE", value == "BOOK")
+    Answer(questionId == "BOOK_SANS", value == "NO")
+    Answer(questionId == "BOOK_SEMI", value == "BAD")
+    Answer(questionId == "BOOK_LARGE_EYE", value == "NO")
+    not Recommendation()
+then
+    insert(buildRecommendation("BOOK", "Caslon"));
+end
+
+
+
+rule "INFO-01 - condensed text"
+when
+    Answer(questionId == "USE_CASE", value == "INFOGRAPHIC")
+    not Answer(questionId == "INFO_CONDENSED")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("INFO_CONDENSED");
+    q.setText("We all like something very condensed, yes?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "INFO-02 - lots of tables"
+when
+    Answer(questionId == "INFO_CONDENSED", value == "YES")
+    not Answer(questionId == "INFO_TABLES")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("INFO_TABLES");
+    q.setText("Got a lot of tables, have you?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "INFO-03 - humanistic forms"
+when
+    Answer(questionId == "INFO_CONDENSED", value == "NO")
+    not Answer(questionId == "INFO_HUMANISTIC")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("INFO_HUMANISTIC");
+    q.setText("Humanistic forms please your eye?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "INFO-04 - OCR"
+when
+    Answer(questionId == "INFO_TABLES", value == "NO")
+    not Answer(questionId == "INFO_TERMINATOR")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("INFO_TERMINATOR");
+    q.setText("You cried when watching Terminator?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+
+rule "INFO-R01 - FF DIN"
+when
+    Answer(questionId == "USE_CASE", value == "INFOGRAPHIC")
+    Answer(questionId == "INFO_CONDENSED", value == "YES")
+    Answer(questionId == "INFO_TABLES", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("INFOGRAPHIC", "FF DIN"));
+end
+
+rule "INFO-R02 - Letter Gothic"
+when
+    Answer(questionId == "USE_CASE", value == "INFOGRAPHIC")
+    Answer(questionId == "INFO_CONDENSED", value == "YES")
+    Answer(questionId == "INFO_TABLES", value == "NO")
+    Answer(questionId == "INFO_TERMINATOR", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("INFOGRAPHIC", "Letter Gothic"));
+end
+
+rule "INFO-R03 - OCR"
+when
+    Answer(questionId == "USE_CASE", value == "INFOGRAPHIC")
+    Answer(questionId == "INFO_CONDENSED", value == "YES")
+    Answer(questionId == "INFO_TABLES", value == "NO")
+    Answer(questionId == "INFO_TERMINATOR", value == "NO")
+    not Recommendation()
+then
+    insert(buildRecommendation("INFOGRAPHIC", "OCR"));
+end
+
+rule "INFO-R04 - Baskerville"
+when
+    Answer(questionId == "USE_CASE", value == "INFOGRAPHIC")
+    Answer(questionId == "INFO_CONDENSED", value == "NO")
+    Answer(questionId == "INFO_HUMANISTIC", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("INFOGRAPHIC", "Baskerville"));
+end
+
+rule "INFO-R05 - Univers"
+when
+    Answer(questionId == "USE_CASE", value == "INFOGRAPHIC")
+    Answer(questionId == "INFO_CONDENSED", value == "NO")
+    Answer(questionId == "INFO_HUMANISTIC", value == "NO")
+    not Recommendation()
+then
+    insert(buildRecommendation("INFOGRAPHIC", "Univers"));
+end
+
+
+
+rule "NEWS-01 - traditional look"
+when
+    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
+    not Answer(questionId == "NEWS_TRADITIONAL")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("NEWS_TRADITIONAL");
+    q.setText("Do you like it traditional?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "NEWS-02 - heavily used font"
+when
+    Answer(questionId == "NEWS_TRADITIONAL", value == "YES")
+    not Answer(questionId == "NEWS_HEAVILY_USED")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("NEWS_HEAVILY_USED");
+    q.setText("How about something heavily used?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "NEWS-03 - something award-winning"
+when
+    Answer(questionId == "NEWS_HEAVILY_USED", value == "NO")
+    not Answer(questionId == "NEWS_AWARD")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("NEWS_AWARD");
+    q.setText("How about something award winning?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "NEWS-04 - modern and simple"
+when
+    Answer(questionId == "NEWS_TRADITIONAL", value == "NO")
+    not Answer(questionId == "NEWS_MODERN")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("NEWS_MODERN");
+    q.setText("Something modern, yet plainspoken?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "NEWS-05 - opinion on Spiekermann"
+when
+    Answer(questionId == "NEWS_MODERN", value == "YES")
+    not Answer(questionId == "NEWS_SPIEKERMANN")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("NEWS_SPIEKERMANN");
+    q.setText("Think Mr. Spiekermann is mostly right?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+
+rule "NEWS-R01 - Times"
+when
+    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
+    Answer(questionId == "NEWS_TRADITIONAL", value == "YES")
+    Answer(questionId == "NEWS_HEAVILY_USED", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("NEWSPAPER", "Times"));
+end
+
+rule "NEWS-R02 - Miller"
+when
+    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
+    Answer(questionId == "NEWS_TRADITIONAL", value == "YES")
+    Answer(questionId == "NEWS_HEAVILY_USED", value == "NO")
+    Answer(questionId == "NEWS_AWARD", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("NEWSPAPER", "Miller"));
+end
+
+rule "NEWS-R03 - Proforma"
+when
+    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
+    Answer(questionId == "NEWS_TRADITIONAL", value == "YES")
+    Answer(questionId == "NEWS_HEAVILY_USED", value == "NO")
+    Answer(questionId == "NEWS_AWARD", value == "NO")
+    not Recommendation()
+then
+    insert(buildRecommendation("NEWSPAPER", "Proforma"));
+end
+
+rule "NEWS-R04 - Gotham"
+when
+    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
+    Answer(questionId == "NEWS_TRADITIONAL", value == "NO")
+    Answer(questionId == "NEWS_MODERN", value == "YES")
+    Answer(questionId == "NEWS_SPIEKERMANN", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("NEWSPAPER", "Gotham"));
+end
+
+rule "NEWS-R05 - Franklin Gothic"
+when
+    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
+    Answer(questionId == "NEWS_TRADITIONAL", value == "NO")
+    Answer(questionId == "NEWS_MODERN", value == "YES")
+    Answer(questionId == "NEWS_SPIEKERMANN", value == "NO")
+    not Recommendation()
+then
+    insert(buildRecommendation("NEWSPAPER", "Franklin Gothic"));
+end
+
+rule "NEWS-R06 - Proforma"
+when
+    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
+    Answer(questionId == "NEWS_TRADITIONAL", value == "NO")
+    Answer(questionId == "NEWS_MODERN", value == "NO")
+    not Recommendation()
+then
+    insert(buildRecommendation("NEWSPAPER", "Proforma"));
+end
+
+
+
+rule "INV-01 - handwriting"
+when
+    Answer(questionId == "USE_CASE", value == "INVITATION")
+    not Answer(questionId == "INV_HANDWRITTEN")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("INV_HANDWRITTEN");
+    q.setText("Like something handwritten, do you?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "INV-02 - decorative character"
+when
+    Answer(questionId == "INV_HANDWRITTEN", value == "YES")
+    not Answer(questionId == "INV_CALLIGRAPHIC")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("INV_CALLIGRAPHIC");
+    q.setText("Something calligraphic, maybe?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "INV-03 - something elegant"
+when
+    Answer(questionId == "INV_HANDWRITTEN", value == "NO")
+    not Answer(questionId == "INV_FANCY")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("INV_FANCY");
+    q.setText("How about something a bit fancy?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "INV-04 - something fun"
+when
+    Answer(questionId == "INV_FANCY", value == "NO")
+    not Answer(questionId == "INV_FUN")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("INV_FUN");
+    q.setText("Something fun, then?");
+    q.setOption1("YES");
+    q.setOption2("NO");
+    q.setSelectionMode("SINGLE");
+    insert(q);
+end
+
+rule "INV-R01 - Zapfino"
+when
+    Answer(questionId == "USE_CASE", value == "INVITATION")
+    Answer(questionId == "INV_HANDWRITTEN", value == "YES")
+    Answer(questionId == "INV_CALLIGRAPHIC", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("INVITATION", "Zapfino"));
+end
+
+rule "INV-R02 - Palatino"
+when
+    Answer(questionId == "USE_CASE", value == "INVITATION")
+    Answer(questionId == "INV_HANDWRITTEN", value == "YES")
+    Answer(questionId == "INV_CALLIGRAPHIC", value == "NO")
+    not Recommendation()
+then
+    insert(buildRecommendation("INVITATION", "Palatino"));
+end
+
+rule "INV-R03 - Bodoni"
+when
+    Answer(questionId == "USE_CASE", value == "INVITATION")
+    Answer(questionId == "INV_HANDWRITTEN", value == "NO")
+    Answer(questionId == "INV_FANCY", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("INVITATION", "Bodoni"));
+end
+
+rule "INV-R04 - Didot"
+when
+    Answer(questionId == "USE_CASE", value == "INVITATION")
+    Answer(questionId == "INV_HANDWRITTEN", value == "NO")
+    Answer(questionId == "INV_FANCY", value == "NO")
+    Answer(questionId == "INV_FUN", value == "YES")
+    not Recommendation()
+then
+    insert(buildRecommendation("INVITATION", "Didot"));
+end
+
+rule "INV-R05 - Sabon"
+when
+    Answer(questionId == "USE_CASE", value == "INVITATION")
+    Answer(questionId == "INV_HANDWRITTEN", value == "NO")
+    Answer(questionId == "INV_FANCY", value == "NO")
+    Answer(questionId == "INV_FUN", value == "NO")
+    not Recommendation()
+then
+    insert(buildRecommendation("INVITATION", "Sabon"));
 end
