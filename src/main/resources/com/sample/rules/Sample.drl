@@ -3,11 +3,7 @@ package com.sample.rules
 declare Question
     id            : String
     text          : String
-    option1       : String
-    option2       : String
-    option3       : String
-    option4       : String
-    option5       : String
+    options       : List
     selectionMode : String
 end
 
@@ -29,6 +25,12 @@ function Recommendation buildRecommendation(String category, String fontName) {
     return r;
 }
 
+
+declare enum SelectionMode
+    SINGLE("SINGLE"),
+    MULTI("MULTI");
+    code : String
+end
 
 
 rule "Q00 - use case selection"

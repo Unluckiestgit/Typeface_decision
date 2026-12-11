@@ -62,12 +62,13 @@ public class DroolsTest {
                 }
             }
             if (recommendation != null) {
-                String category = (String) recommendationType.get(recommendation, "category");
-                String fontName = (String) recommendationType.get(recommendation, "fontName");
+                String headline = (String) recommendationType.get(recommendation, "headline");
+                String description = (String) recommendationType.get(recommendation, "description");
 
                 JOptionPane.showMessageDialog(null,
-                        "Category: " + category + "\n" +
-                        "Font name: " + fontName + "\n\n");
+                		headline + "\n\n" + description,
+                        "Rekomendacja systemu",
+                        JOptionPane.INFORMATION_MESSAGE);
             } else {
                 JOptionPane.showMessageDialog(null, "Koniec dialogu.");
             }
@@ -84,13 +85,7 @@ public class DroolsTest {
         String text = (String) questionType.get(question, "text");
         String selectionMode = (String) questionType.get(question, "selectionMode");
 
-        List<String> options = new ArrayList<>();
-        for (int i = 1; i <= 5; i++) {
-            Object opt = questionType.get(question, "option" + i);
-            if (opt != null && !((String) opt).isEmpty()) {
-                options.add((String) opt);
-            }
-        }
+        List<String> options = (List<String>) questionType.get(question, "options");
 
         JFrame frame = new JFrame("System regułowy - pytanie");
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
