@@ -1,5 +1,12 @@
 package com.sample.rules
 
+import java.util.List
+import java.util.Arrays
+
+declare TypographyProfile
+    useCase : UseCase
+end
+
 declare Question
     id            : String
     text          : String
@@ -9,27 +16,34 @@ end
 
 declare Answer
     questionId : String
-    value      : String
+    values     : List
 end
 
 declare Recommendation
-    category : String
-    fontName : String
-    reason   : String
+    headline    : String
+    description : String
 end
 
-function Recommendation buildRecommendation(String category, String fontName) {
+function Recommendation buildRecommendation(String headline, String description) {
     Recommendation r = new Recommendation();
-    r.setCategory(category);
-    r.setFontName(fontName);
+    r.setHeadline(headline);
+    r.setDescription(description);
     return r;
 }
-
 
 declare enum SelectionMode
     SINGLE("SINGLE"),
     MULTI("MULTI");
     code : String
+end
+
+declare enum UseCase
+    LOGO("Logo or visual identity"),
+    BOOK("Book or long publications"),
+    INFOGRAPHIC("Infographic, data and information visualization "),
+    NEWSPAPER("Press or editorials"),
+    INVITATION("Invitation or special occasion material");
+    label : String
 end
 
 
@@ -42,11 +56,7 @@ then
     Question q = new Question();
     q.setId("USE_CASE");
     q.setText("What project will you be using typeface for?");
-    q.setOption1("LOGO");
-    q.setOption2("BOOK");
-    q.setOption3("INFOGRAPHIC");
-    q.setOption4("NEWSPAPER");
-    q.setOption5("INVITATION");
+    q.setOptions(UseCase.values());
     q.setSelectionMode("SINGLE");
     insert(q);
 end

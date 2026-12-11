@@ -35,7 +35,7 @@ public class DroolsTest {
                 showNextStep();
             } catch (Exception e) {
                 e.printStackTrace();
-                JOptionPane.showMessageDialog(null, "Błąd: " + e.getMessage());
+                JOptionPane.showMessageDialog(null, "Error: " + e.getMessage());
             }
         });
     }
@@ -67,16 +67,16 @@ public class DroolsTest {
 
                 JOptionPane.showMessageDialog(null,
                 		headline + "\n\n" + description,
-                        "Rekomendacja systemu",
+                        "System recommendation ",
                         JOptionPane.INFORMATION_MESSAGE);
             } else {
-                JOptionPane.showMessageDialog(null, "Koniec dialogu.");
+                JOptionPane.showMessageDialog(null, "End of dialogue.");
             }
             kSession.dispose();
             System.exit(0);
         } catch (Exception e) {
             e.printStackTrace();
-            JOptionPane.showMessageDialog(null, "Błąd: " + e.getMessage());
+            JOptionPane.showMessageDialog(null, "Error: " + e.getMessage());
         }
     }
 
@@ -87,7 +87,7 @@ public class DroolsTest {
 
         List<String> options = (List<String>) questionType.get(question, "options");
 
-        JFrame frame = new JFrame("System regułowy - pytanie");
+        JFrame frame = new JFrame("Rule-based system");
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         frame.setSize(500, 350);
         frame.setLayout(new BorderLayout());
@@ -129,37 +129,36 @@ public class DroolsTest {
         }
         frame.add(optionsPanel, BorderLayout.CENTER);
 
-        JButton submit = new JButton("Zatwierdź");
+        JButton submit = new JButton("Submit");
         submit.addActionListener(e -> {
             try {
-                String selected;
+            	List<String> chosen = new ArrayList<>();
                 if (multiple) {
-                    List<String> chosen = new ArrayList<>();
                     for (JCheckBox cb : checkBoxes) {
                         if (cb.isSelected()) chosen.add(cb.getActionCommand());
                     }
                     if (chosen.isEmpty()) {
-                        JOptionPane.showMessageDialog(frame, "Proszę wybrać co najmniej jedną odpowiedź.");
+                        JOptionPane.showMessageDialog(frame, "Please select at least one option.");
                         return;
                     }
-                    selected = String.join(",", chosen);
                 } else {
-                    String picked = null;
                     for (JRadioButton rb : radioButtons) {
-                        if (rb.isSelected()) { picked = rb.getActionCommand(); break; }
+                        if (rb.isSelected()) {
+                        	chosen.add( rb.getActionCommand());
+                        	break; 
+                        }
                     }
-                    if (picked == null) {
-                        JOptionPane.showMessageDialog(frame, "Proszę wybrać odpowiedź.");
+                    if ( chosen.isEmpty() ) {
+                        JOptionPane.showMessageDialog(frame, "Please select one option.");
                         return;
                     }
-                    selected = picked;
                 }
 
                 kSession.delete(kSession.getFactHandle(question));
 
                 Object answer = answerType.newInstance();
                 answerType.set(answer, "questionId", qid);
-                answerType.set(answer, "value", selected);
+                answerType.set(answer, "values", chosen);
                 kSession.insert(answer);
 
                 kSession.fireAllRules();
@@ -168,7 +167,7 @@ public class DroolsTest {
                 showNextStep();
             } catch (Exception ex) {
                 ex.printStackTrace();
-                JOptionPane.showMessageDialog(frame, "Błąd: " + ex.getMessage());
+                JOptionPane.showMessageDialog(frame, "Error: " + ex.getMessage());
             }
         });
         frame.add(submit, BorderLayout.SOUTH);
