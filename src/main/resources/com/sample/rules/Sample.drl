@@ -14,6 +14,12 @@ declare TypographyProfile
     neoGrotesk        : YesNo
     humanistic        : YesNo
     classic           : YesNo
+    adobeLook		  : YesNo
+    scienceFiction    : GoodBad
+    semis		      : GoodBad
+    serifsSans        : GoodBad
+    restaurant  	  : YesNo
+    officeCorr	      : YesNo
 
     // Gałąź BOOK
     inDoubt           : YesNo
@@ -288,7 +294,8 @@ end
 
 rule "LOGO-05 - humanistic character"
 when
-    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, humanistic == null)
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.NO,
+    					   humanistic == null)
     not Answer(questionId == "LOGO_HUMANISTIC")
     not Question()
     not Recommendation()
@@ -313,7 +320,8 @@ end
 
 rule "LOGO-06 - classic character"
 when
-    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, humanistic == YesNo.NO, classic == null)
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.NO,
+    					   humanistic == YesNo.NO, classic == null)
     not Answer(questionId == "LOGO_CLASSIC")
     not Question()
     not Recommendation()
@@ -336,6 +344,162 @@ then
     modify($p) { setClassic($u) }
 end
 
+
+rule "LOGO-07 - adobe look"
+when
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.NO,
+    					   humanistic == YesNo.YES, adobeLook == null)
+    not Answer(questionId == "LOGO_ADOBE")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("LOGO_ADOBE");
+    q.setText("Do you like the look of Adobe?");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
+    insert(q);
+end
+
+rule "Answer - LOGO_ADOBE"
+
+when
+    Answer(questionId == "LOGO_ADOBE", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(adobeLook == null)
+then
+    modify($p) { setAdobeLook($u) }
+end
+
+
+rule "LOGO-08 - science ficton"
+when
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.YES,
+    					   scienceFiction == null)
+    not Answer(questionId == "LOGO_SCIENCE-FICTION")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("LOGO_SCIENCE-FICTION");
+    q.setText("If I say 'Science fiction movies are my favourite'");
+    q.setOptions(getLabels(GoodBad.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
+    insert(q);
+end
+
+rule "Answer - LOGO_SCIENCE-FICTION"
+
+when
+    Answer(questionId == "LOGO_SCIENCE-FICTION", $vals : values)
+    $u : GoodBad(label memberOf $vals) from GoodBad.values()
+    $p : TypographyProfile(scienceFiction == null)
+then
+    modify($p) { setScienceFiction($u) }
+end
+
+rule "LOGO-09 - semis"
+when
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, semis == null)
+    not Answer(questionId == "LOGO_SEMIS")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("LOGO_SEMIS");
+    q.setText("How do the words semi-sans, semi-serif sound?");
+    q.setOptions(getLabels(GoodBad.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
+    insert(q);
+end
+
+rule "Answer - LOGO_SEMIS"
+
+when
+    Answer(questionId == "LOGO_SEMIS", $vals : values)
+    $u : GoodBad(label memberOf $vals) from GoodBad.values()
+    $p : TypographyProfile(semis == null)
+then
+    modify($p) { setSemis($u) }
+end
+
+rule "LOGO-10 - new serif, sans"
+when
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, semis == GoodBad.BAD, serifsSans == null)
+    not Answer(questionId == "LOGO_NEW_SS")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("LOGO_NEW_SS");
+    q.setText("Something new, got serifs, got sans?");
+    q.setOptions(getLabels(GoodBad.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
+    insert(q);
+end
+
+rule "Answer - LOGO_NEW_SS"
+
+when
+    Answer(questionId == "LOGO_NEW_SS", $vals : values)
+    $u : GoodBad(label memberOf $vals) from GoodBad.values()
+    $p : TypographyProfile(serifsSans == null)
+then
+    modify($p) { setSerifsSans($u) }
+end
+
+rule "LOGO-11 - italian restaurant"
+when
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, semis == GoodBad.BAD, serifsSans == GoodBad.BAD,
+    					   restaurant == null)
+    not Answer(questionId == "LOGO_RESTAURANT")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("LOGO_RESTAURANT");
+    q.setText("Is it an italian restaurant?");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
+    insert(q);
+end
+
+rule "Answer - LOGO_RESTAURANT"
+
+when
+    Answer(questionId == "LOGO_RESTAURANT", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(restaurant == null)
+then
+    modify($p) { setRestaurant($u) }
+end
+
+rule "LOGO-12 - office correspondence"
+when
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, semis == GoodBad.BAD, serifsSans == GoodBad.BAD,
+    					   restaurant == YesNo.NO, officeCorr == null)
+    not Answer(questionId == "LOGO_OFFICE")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("LOGO_OFFICE");
+    q.setText("Got a bunch of office correspondence?");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
+    insert(q);
+end
+
+rule "Answer - LOGO_OFFICE"
+
+when
+    Answer(questionId == "LOGO_OFFICE", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile( officeCorr == null)
+then
+    modify($p) { setOfficeCorr($u) }
+end
+
 // Rekomendacje LOGO
 
 rule "LOGO-R01 - Futura"
@@ -354,45 +518,103 @@ then
     insert(buildRecommendation("Metro", $p));
 end
 
-rule "LOGO-R03 - Helvetica"
+rule "LOGO-R03 - Akzidenz Grotesk"
 when
-    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.YES)
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.NO,
+    					   humanistic == YesNo.NO, classic == YesNo.YES)
+    not Recommendation()
+then
+    insert(buildRecommendation("Akzidenz Grotesk", $p));
+end
+
+rule "LOGO-R04 - Peignot"
+when
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.NO,
+    					   humanistic == YesNo.NO, classic == YesNo.NO)
+    not Recommendation()
+then
+    insert(buildRecommendation("Peignot", $p));
+end
+
+rule "LOGO-R05 - Myriad"
+when
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.NO,
+    					   humanistic == YesNo.YES, adobeLook == YesNo.YES )
+    not Recommendation()
+then
+    insert(buildRecommendation("Myriad", $p));
+end
+
+rule "LOGO-R06 - Frutiger"
+when
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.NO,
+    					   humanistic == YesNo.YES, adobeLook == YesNo.NO )
+    not Recommendation()
+then
+    insert(buildRecommendation("Frutiger", $p));
+end
+
+rule "LOGO-R07 - Helvetica"
+when
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.YES,
+    					   scienceFiction == GoodBad.BAD)
     not Recommendation()
 then
     insert(buildRecommendation("Helvetica", $p));
 end
 
-rule "LOGO-R04 - Franklin Gothic"
+rule "LOGO-R08 - Eurostile"
 when
-    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.NO)
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.YES,
+    					   scienceFiction == GoodBad.GOOD)
     not Recommendation()
 then
-    insert(buildRecommendation("Franklin Gothic", $p));
+    insert(buildRecommendation("Eurostile", $p));
 end
 
-rule "LOGO-R05 - Garamond"
+rule "LOGO-R09 - Rotis"
 when
-    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, humanistic == YesNo.YES)
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, semis == GoodBad.GOOD)
     not Recommendation()
 then
-    insert(buildRecommendation("Garamond", $p));
+    insert(buildRecommendation("Rotis", $p));
 end
 
-rule "LOGO-R06 - Bodoni"
+rule "LOGO-R10 - Fedra"
 when
-    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, humanistic == YesNo.NO, classic == YesNo.YES)
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, semis == GoodBad.BAD, serifsSans == GoodBad.GOOD)
+    not Recommendation()
+then
+    insert(buildRecommendation("Fedra", $p));
+end
+
+rule "LOGO-R10 - Bodoni"
+when
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, semis == GoodBad.BAD, serifsSans == GoodBad.BAD,
+    					   restaurant == YesNo.YES)
     not Recommendation()
 then
     insert(buildRecommendation("Bodoni", $p));
 end
 
-rule "LOGO-R07 - Didot"
+rule "LOGO-R11 - Lexicon"
 when
-    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, humanistic == YesNo.NO, classic == YesNo.NO)
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, semis == GoodBad.BAD, serifsSans == GoodBad.BAD,
+    					   restaurant == YesNo.NO, officeCorr == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("Didot", $p));
+    insert(buildRecommendation("Lexicon", $p));
 end
+
+rule "LOGO-R12 - Palatino"
+when
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, semis == GoodBad.BAD, serifsSans == GoodBad.BAD,
+    					   restaurant == YesNo.NO, officeCorr == YesNo.NO)
+    not Recommendation()
+then
+    insert(buildRecommendation("Palatino", $p));
+end
+
 
 // ============================================================================
 // GAŁĄŹ 2: BOOK
