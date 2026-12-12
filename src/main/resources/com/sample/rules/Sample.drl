@@ -1,10 +1,47 @@
 package com.sample.rules
 
 import java.util.List
-import java.util.Arrays
+import java.util.ArrayList
 
 declare TypographyProfile
-    useCase : UseCase
+    useCase           : UseCase
+    requirements      : List
+
+    // Gałąź LOGO
+    serif             : Serif
+    geometric         : YesNo
+    likesFutura       : YesNo
+    neoGrotesk        : YesNo
+    humanistic        : YesNo
+    classic           : YesNo
+
+    // Gałąź BOOK
+    inDoubt           : YesNo
+    gillOpinion       : GoodBad
+    usabilityChampion : YesNo
+    bookSans          : YesNo
+    semiOpinion       : GoodBad
+    largeXHeight      : YesNo
+
+    // Gałąź INFOGRAPHIC
+    condensed         : YesNo
+    manyTables        : YesNo
+    criedAtTerminator : YesNo
+
+    // Gałąź NEWSPAPER
+    traditional       : YesNo
+    heavilyUsed       : YesNo
+    awardWinning      : YesNo
+    modernPlainspoken : YesNo
+    spiekermannRight  : YesNo
+
+    // Gałąź INVITATION
+    handwritten       : YesNo
+    calligraphic      : YesNo
+    fancy             : YesNo
+    fun               : YesNo
+    thin			  : ThinThinner
+    readability       : YesNo
 end
 
 declare Question
@@ -24,13 +61,6 @@ declare Recommendation
     description : String
 end
 
-function Recommendation buildRecommendation(String headline, String description) {
-    Recommendation r = new Recommendation();
-    r.setHeadline(headline);
-    r.setDescription(description);
-    return r;
-}
-
 declare enum SelectionMode
     SINGLE("SINGLE"),
     MULTI("MULTI");
@@ -40,12 +70,67 @@ end
 declare enum UseCase
     LOGO("Logo or visual identity"),
     BOOK("Book or long publications"),
-    INFOGRAPHIC("Infographic, data and information visualization "),
+    INFOGRAPHIC("Infographic, data and information visualization"),
     NEWSPAPER("Press or editorials"),
     INVITATION("Invitation or special occasion material");
     label : String
 end
 
+declare enum ProjectRequirement
+    PRINT("High-resolution print"),
+    SCREEN("Web and mobile screens"),
+    DIACRITICS("Full Central European / Polish diacritics"),
+    SMALL_SIZE("High legibility at small sizes");
+    label : String
+end
+
+declare enum YesNo
+    YES("Yes"),
+    NO("No");
+    label : String
+end
+
+declare enum GoodBad
+    GOOD("Good"),
+    BAD("Bad");
+    label : String
+end
+
+declare enum Serif
+    SERIF("Serif"),
+    SANS_SERIF("Sans Serif");
+    label : String
+end
+
+declare enum ThinThinner
+    THIN("Thin"),
+    THINNER("Thinner");
+    label : String
+end
+
+function Recommendation buildRecommendation(String fontName, TypographyProfile p) {
+    Recommendation r = new Recommendation();
+    r.setHeadline("Recommended typeface: " + fontName);
+    r.setDescription("Project category: " + p.getUseCase().getLabel()
+        + "\nSelected requirements: " + String.join(", ", p.getRequirements()));
+    return r;
+}
+
+function List getLabels(Object[] enumValues) {
+    List labels = new ArrayList();
+    for (Object val : enumValues) {
+        try {
+            labels.add((String) val.getClass().getMethod("getLabel").invoke(val));
+        } catch (Exception e) {
+            labels.add(val.toString());
+        }
+    }
+    return labels;
+}
+
+// ============================================================================
+// PYTANIA POCZĄTKOWE (KONTEKST OGÓLNY)
+// ============================================================================
 
 rule "Q00 - use case selection"
 when
@@ -56,32 +141,79 @@ then
     Question q = new Question();
     q.setId("USE_CASE");
     q.setText("What project will you be using typeface for?");
-    q.setOptions(UseCase.values());
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(UseCase.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
 end
 
+rule "Answer - USE_CASE"
 
-
-rule "LOGO-01 - choose sans serif or serif"
 when
-    Answer(questionId == "USE_CASE", value == "LOGO")
-    not Answer(questionId == "LOGO_STYLE")
+    Answer(questionId == "USE_CASE", $vals : values)
+    $u : UseCase(label memberOf $vals) from UseCase.values()
+    not TypographyProfile()
+then
+    TypographyProfile p = new TypographyProfile();
+    p.setUseCase($u);
+    insert(p);
+end
+
+rule "Q01 - technical requirements (MULTI)"
+when
+    $p : TypographyProfile(useCase != null, requirements == null)
+    not Answer(questionId == "PROJECT_REQUIREMENTS")
     not Question()
     not Recommendation()
 then
     Question q = new Question();
-    q.setId("LOGO_STYLE");
-    q.setText("A sans serif, maybe? Or perhaps a serif?");
-    q.setOption1("SANS_SERIF");
-    q.setOption2("SERIF");
-    q.setSelectionMode("SINGLE");
+    q.setId("PROJECT_REQUIREMENTS");
+    q.setText("Which environments or technical requirements apply to your project?");
+    q.setOptions(getLabels(ProjectRequirement.values()));
+    q.setSelectionMode(SelectionMode.MULTI.getCode());
     insert(q);
+end
+
+rule "Answer - PROJECT_REQUIREMENTS"
+
+when
+    Answer(questionId == "PROJECT_REQUIREMENTS", $vals : values)
+    $p : TypographyProfile(requirements == null)
+then
+    modify($p) { setRequirements($vals) }
+end
+
+// ============================================================================
+// GAŁĄŹ 1: LOGO
+// ============================================================================
+
+rule "LOGO-01 - choose sans serif or serif"
+when
+    $p : TypographyProfile(useCase == UseCase.LOGO, requirements != null, serif == null)
+    not Answer(questionId == "SERIF")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("SERIF");
+    q.setText("A sans serif, maybe? Or perhaps a serif?");
+    q.setOptions(getLabels(Serif.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
+    insert(q);
+end
+
+rule "Answer - SERIF"
+
+when
+    Answer(questionId == "SERIF", $vals : values)
+    $u : Serif(label memberOf $vals) from Serif.values()
+    $p : TypographyProfile(serif == null)
+then
+    modify($p) { setSerif($u) }
 end
 
 rule "LOGO-02 - geometric sans serif"
 when
-    Answer(questionId == "LOGO_STYLE", value == "SANS_SERIF")
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == null)
     not Answer(questionId == "LOGO_GEOMETRIC")
     not Question()
     not Recommendation()
@@ -89,15 +221,24 @@ then
     Question q = new Question();
     q.setId("LOGO_GEOMETRIC");
     q.setText("You like geometrics?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - LOGO_GEOMETRIC"
+
+when
+    Answer(questionId == "LOGO_GEOMETRIC", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(geometric == null)
+then
+    modify($p) { setGeometric($u) }
 end
 
 rule "LOGO-03 - Futura preference"
 when
-    Answer(questionId == "LOGO_GEOMETRIC", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.YES, likesFutura == null)
     not Answer(questionId == "LOGO_FUTURA")
     not Question()
     not Recommendation()
@@ -105,15 +246,24 @@ then
     Question q = new Question();
     q.setId("LOGO_FUTURA");
     q.setText("Do you like Futura?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - LOGO_FUTURA"
+
+when
+    Answer(questionId == "LOGO_FUTURA", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(likesFutura == null)
+then
+    modify($p) { setLikesFutura($u) }
 end
 
 rule "LOGO-04 - neo grotesk"
 when
-    Answer(questionId == "LOGO_GEOMETRIC", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == null)
     not Answer(questionId == "LOGO_NEO_GROTESK")
     not Question()
     not Recommendation()
@@ -121,15 +271,24 @@ then
     Question q = new Question();
     q.setId("LOGO_NEO_GROTESK");
     q.setText("A neo-grotesk perhaps?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - LOGO_NEO_GROTESK"
+
+when
+    Answer(questionId == "LOGO_NEO_GROTESK", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(neoGrotesk == null)
+then
+    modify($p) { setNeoGrotesk($u) }
 end
 
 rule "LOGO-05 - humanistic character"
 when
-    Answer(questionId == "LOGO_STYLE", value == "SERIF")
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, humanistic == null)
     not Answer(questionId == "LOGO_HUMANISTIC")
     not Question()
     not Recommendation()
@@ -137,15 +296,24 @@ then
     Question q = new Question();
     q.setId("LOGO_HUMANISTIC");
     q.setText("Something humanistic, then?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - LOGO_HUMANISTIC"
+
+when
+    Answer(questionId == "LOGO_HUMANISTIC", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(humanistic == null)
+then
+    modify($p) { setHumanistic($u) }
 end
 
 rule "LOGO-06 - classic character"
 when
-    Answer(questionId == "LOGO_HUMANISTIC", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, humanistic == YesNo.NO, classic == null)
     not Answer(questionId == "LOGO_CLASSIC")
     not Question()
     not Recommendation()
@@ -153,90 +321,86 @@ then
     Question q = new Question();
     q.setId("LOGO_CLASSIC");
     q.setText("How about something classic?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
 end
 
+rule "Answer - LOGO_CLASSIC"
+
+when
+    Answer(questionId == "LOGO_CLASSIC", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(classic == null)
+then
+    modify($p) { setClassic($u) }
+end
+
+// Rekomendacje LOGO
 
 rule "LOGO-R01 - Futura"
 when
-    Answer(questionId == "USE_CASE", value == "LOGO")
-    Answer(questionId == "LOGO_GEOMETRIC", value == "YES")
-    Answer(questionId == "LOGO_FUTURA", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.YES, likesFutura == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("LOGO", "Futura"));
+    insert(buildRecommendation("Futura", $p));
 end
 
 rule "LOGO-R02 - Metro"
 when
-    Answer(questionId == "USE_CASE", value == "LOGO")
-    Answer(questionId == "LOGO_GEOMETRIC", value == "YES")
-    Answer(questionId == "LOGO_FUTURA", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.YES, likesFutura == YesNo.NO)
     not Recommendation()
 then
-    insert(buildRecommendation("LOGO", "Metro"));
+    insert(buildRecommendation("Metro", $p));
 end
 
 rule "LOGO-R03 - Helvetica"
 when
-    Answer(questionId == "USE_CASE", value == "LOGO")
-    Answer(questionId == "LOGO_GEOMETRIC", value == "NO")
-    Answer(questionId == "LOGO_NEO_GROTESK", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("LOGO", "Helvetica"));
+    insert(buildRecommendation("Helvetica", $p));
 end
 
 rule "LOGO-R04 - Franklin Gothic"
 when
-    Answer(questionId == "USE_CASE", value == "LOGO")
-    Answer(questionId == "LOGO_GEOMETRIC", value == "NO")
-    Answer(questionId == "LOGO_NEO_GROTESK", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SANS_SERIF, geometric == YesNo.NO, neoGrotesk == YesNo.NO)
     not Recommendation()
 then
-    insert(buildRecommendation("LOGO", "Franklin Gothic"));
+    insert(buildRecommendation("Franklin Gothic", $p));
 end
 
-rule "LOGO-R05 - humanistic serif"
+rule "LOGO-R05 - Garamond"
 when
-    Answer(questionId == "USE_CASE", value == "LOGO")
-    Answer(questionId == "LOGO_STYLE", value == "SERIF")
-    Answer(questionId == "LOGO_HUMANISTIC", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, humanistic == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("LOGO", "Garamond"));
+    insert(buildRecommendation("Garamond", $p));
 end
 
 rule "LOGO-R06 - Bodoni"
 when
-    Answer(questionId == "USE_CASE", value == "LOGO")
-    Answer(questionId == "LOGO_STYLE", value == "SERIF")
-    Answer(questionId == "LOGO_HUMANISTIC", value == "NO")
-    Answer(questionId == "LOGO_CLASSIC", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, humanistic == YesNo.NO, classic == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("LOGO", "Bodoni"));
+    insert(buildRecommendation("Bodoni", $p));
 end
 
 rule "LOGO-R07 - Didot"
 when
-    Answer(questionId == "USE_CASE", value == "LOGO")
-    Answer(questionId == "LOGO_STYLE", value == "SERIF")
-    Answer(questionId == "LOGO_HUMANISTIC", value == "NO")
-    Answer(questionId == "LOGO_CLASSIC", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.LOGO, serif == Serif.SERIF, humanistic == YesNo.NO, classic == YesNo.NO)
     not Recommendation()
 then
-    insert(buildRecommendation("LOGO", "Didot"));
+    insert(buildRecommendation("Didot", $p));
 end
 
-
+// ============================================================================
+// GAŁĄŹ 2: BOOK
+// ============================================================================
 
 rule "BOOK-01 - level of uncertainty"
 when
-    Answer(questionId == "USE_CASE", value == "BOOK")
+    $p : TypographyProfile(useCase == UseCase.BOOK, requirements != null, inDoubt == null)
     not Answer(questionId == "BOOK_DOUBT")
     not Question()
     not Recommendation()
@@ -244,15 +408,24 @@ then
     Question q = new Question();
     q.setId("BOOK_DOUBT");
     q.setText("Are you completely in doubt?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - BOOK_DOUBT"
+
+when
+    Answer(questionId == "BOOK_DOUBT", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(inDoubt == null)
+then
+    modify($p) { setInDoubt($u) }
 end
 
 rule "BOOK-02 - opinion on Eric Gill"
 when
-    Answer(questionId == "BOOK_DOUBT", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.BOOK, inDoubt == YesNo.YES, gillOpinion == null)
     not Answer(questionId == "BOOK_GILL")
     not Question()
     not Recommendation()
@@ -260,15 +433,24 @@ then
     Question q = new Question();
     q.setId("BOOK_GILL");
     q.setText("What is your opinion of Eric Gill?");
-    q.setOption1("GOOD");
-    q.setOption2("BAD");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(GoodBad.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - BOOK_GILL"
+
+when
+    Answer(questionId == "BOOK_GILL", $vals : values)
+    $u : GoodBad(label memberOf $vals) from GoodBad.values()
+    $p : TypographyProfile(gillOpinion == null)
+then
+    modify($p) { setGillOpinion($u) }
 end
 
 rule "BOOK-03 - usability"
 when
-    Answer(questionId == "BOOK_DOUBT", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.BOOK, inDoubt == YesNo.NO, usabilityChampion == null)
     not Answer(questionId == "BOOK_USABILITY")
     not Question()
     not Recommendation()
@@ -276,15 +458,24 @@ then
     Question q = new Question();
     q.setId("BOOK_USABILITY");
     q.setText("A champion in usability, perhaps?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - BOOK_USABILITY"
+
+when
+    Answer(questionId == "BOOK_USABILITY", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(usabilityChampion == null)
+then
+    modify($p) { setUsabilityChampion($u) }
 end
 
 rule "BOOK-04 - sans serif selection"
 when
-    Answer(questionId == "BOOK_USABILITY", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.BOOK, inDoubt == YesNo.NO, usabilityChampion == YesNo.NO, bookSans == null)
     not Answer(questionId == "BOOK_SANS")
     not Question()
     not Recommendation()
@@ -292,15 +483,24 @@ then
     Question q = new Question();
     q.setId("BOOK_SANS");
     q.setText("So you want a sans serif, is that the case?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - BOOK_SANS"
+
+when
+    Answer(questionId == "BOOK_SANS", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(bookSans == null)
+then
+    modify($p) { setBookSans($u) }
 end
 
 rule "BOOK-05 - semi-sans / semi-serif preference"
 when
-    Answer(questionId == "BOOK_SANS", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.BOOK, bookSans == YesNo.NO, semiOpinion == null)
     not Answer(questionId == "BOOK_SEMI")
     not Question()
     not Recommendation()
@@ -308,15 +508,24 @@ then
     Question q = new Question();
     q.setId("BOOK_SEMI");
     q.setText("How do the words semi-sans, semi-serif sound?");
-    q.setOption1("GOOD");
-    q.setOption2("BAD");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(GoodBad.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - BOOK_SEMI"
+
+when
+    Answer(questionId == "BOOK_SEMI", $vals : values)
+    $u : GoodBad(label memberOf $vals) from GoodBad.values()
+    $p : TypographyProfile(semiOpinion == null)
+then
+    modify($p) { setSemiOpinion($u) }
 end
 
 rule "BOOK-06 - larger x-height"
 when
-    Answer(questionId == "BOOK_SEMI", value == "BAD")
+    $p : TypographyProfile(useCase == UseCase.BOOK, semiOpinion == GoodBad.BAD, largeXHeight == null)
     not Answer(questionId == "BOOK_LARGE_EYE")
     not Question()
     not Recommendation()
@@ -324,90 +533,86 @@ then
     Question q = new Question();
     q.setId("BOOK_LARGE_EYE");
     q.setText("But perhaps one would want a larger eye?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
 end
 
+rule "Answer - BOOK_LARGE_EYE"
+
+when
+    Answer(questionId == "BOOK_LARGE_EYE", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(largeXHeight == null)
+then
+    modify($p) { setLargeXHeight($u) }
+end
+
+// Rekomendacje BOOK
 
 rule "BOOK-R01 - Joanna"
 when
-    Answer(questionId == "USE_CASE", value == "BOOK")
-    Answer(questionId == "BOOK_DOUBT", value == "YES")
-    Answer(questionId == "BOOK_GILL", value == "GOOD")
+    $p : TypographyProfile(useCase == UseCase.BOOK, inDoubt == YesNo.YES, gillOpinion == GoodBad.GOOD)
     not Recommendation()
 then
-    insert(buildRecommendation("BOOK", "Joanna"));
+    insert(buildRecommendation("Joanna", $p));
 end
 
 rule "BOOK-R02 - Minion"
 when
-    Answer(questionId == "USE_CASE", value == "BOOK")
-    Answer(questionId == "BOOK_DOUBT", value == "YES")
-    Answer(questionId == "BOOK_GILL", value == "BAD")
+    $p : TypographyProfile(useCase == UseCase.BOOK, inDoubt == YesNo.YES, gillOpinion == GoodBad.BAD)
     not Recommendation()
 then
-    insert(buildRecommendation("BOOK", "Minion"));
+    insert(buildRecommendation("Minion", $p));
 end
 
 rule "BOOK-R03 - Optima"
 when
-    Answer(questionId == "USE_CASE", value == "BOOK")
-    Answer(questionId == "BOOK_DOUBT", value == "NO")
-    Answer(questionId == "BOOK_USABILITY", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.BOOK, inDoubt == YesNo.NO, usabilityChampion == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("BOOK", "Optima"));
+    insert(buildRecommendation("Optima", $p));
 end
 
 rule "BOOK-R04 - Helvetica"
 when
-    Answer(questionId == "USE_CASE", value == "BOOK")
-    Answer(questionId == "BOOK_USABILITY", value == "NO")
-    Answer(questionId == "BOOK_SANS", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.BOOK, inDoubt == YesNo.NO, usabilityChampion == YesNo.NO, bookSans == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("BOOK", "Helvetica"));
+    insert(buildRecommendation("Helvetica", $p));
 end
 
 rule "BOOK-R05 - Sabon"
 when
-    Answer(questionId == "USE_CASE", value == "BOOK")
-    Answer(questionId == "BOOK_SANS", value == "NO")
-    Answer(questionId == "BOOK_SEMI", value == "GOOD")
+    $p : TypographyProfile(useCase == UseCase.BOOK, inDoubt == YesNo.NO, usabilityChampion == YesNo.NO, bookSans == YesNo.NO, semiOpinion == GoodBad.GOOD)
     not Recommendation()
 then
-    insert(buildRecommendation("BOOK", "Sabon"));
+    insert(buildRecommendation("Sabon", $p));
 end
 
 rule "BOOK-R06 - Garamond"
 when
-    Answer(questionId == "USE_CASE", value == "BOOK")
-    Answer(questionId == "BOOK_SANS", value == "NO")
-    Answer(questionId == "BOOK_SEMI", value == "BAD")
-    Answer(questionId == "BOOK_LARGE_EYE", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.BOOK, inDoubt == YesNo.NO, usabilityChampion == YesNo.NO, bookSans == YesNo.NO, semiOpinion == GoodBad.BAD, largeXHeight == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("BOOK", "Garamond"));
+    insert(buildRecommendation("Garamond", $p));
 end
 
 rule "BOOK-R07 - Caslon"
 when
-    Answer(questionId == "USE_CASE", value == "BOOK")
-    Answer(questionId == "BOOK_SANS", value == "NO")
-    Answer(questionId == "BOOK_SEMI", value == "BAD")
-    Answer(questionId == "BOOK_LARGE_EYE", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.BOOK, inDoubt == YesNo.NO, usabilityChampion == YesNo.NO, bookSans == YesNo.NO, semiOpinion == GoodBad.BAD, largeXHeight == YesNo.NO)
     not Recommendation()
 then
-    insert(buildRecommendation("BOOK", "Caslon"));
+    insert(buildRecommendation("Caslon", $p));
 end
 
-
+// ============================================================================
+// GAŁĄŹ 3: INFOGRAPHIC
+// ============================================================================
 
 rule "INFO-01 - condensed text"
 when
-    Answer(questionId == "USE_CASE", value == "INFOGRAPHIC")
+    $p : TypographyProfile(useCase == UseCase.INFOGRAPHIC, requirements != null, condensed == null)
     not Answer(questionId == "INFO_CONDENSED")
     not Question()
     not Recommendation()
@@ -415,15 +620,24 @@ then
     Question q = new Question();
     q.setId("INFO_CONDENSED");
     q.setText("We all like something very condensed, yes?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - INFO_CONDENSED"
+
+when
+    Answer(questionId == "INFO_CONDENSED", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(condensed == null)
+then
+    modify($p) { setCondensed($u) }
 end
 
 rule "INFO-02 - lots of tables"
 when
-    Answer(questionId == "INFO_CONDENSED", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.INFOGRAPHIC, condensed == YesNo.YES, manyTables == null)
     not Answer(questionId == "INFO_TABLES")
     not Question()
     not Recommendation()
@@ -431,15 +645,24 @@ then
     Question q = new Question();
     q.setId("INFO_TABLES");
     q.setText("Got a lot of tables, have you?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - INFO_TABLES"
+
+when
+    Answer(questionId == "INFO_TABLES", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(manyTables == null)
+then
+    modify($p) { setManyTables($u) }
 end
 
 rule "INFO-03 - humanistic forms"
 when
-    Answer(questionId == "INFO_CONDENSED", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.INFOGRAPHIC, condensed == YesNo.NO, humanistic == null)
     not Answer(questionId == "INFO_HUMANISTIC")
     not Question()
     not Recommendation()
@@ -447,15 +670,24 @@ then
     Question q = new Question();
     q.setId("INFO_HUMANISTIC");
     q.setText("Humanistic forms please your eye?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - INFO_HUMANISTIC"
+
+when
+    Answer(questionId == "INFO_HUMANISTIC", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(humanistic == null)
+then
+    modify($p) { setHumanistic($u) }
 end
 
 rule "INFO-04 - OCR"
 when
-    Answer(questionId == "INFO_TABLES", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.INFOGRAPHIC, condensed == YesNo.YES, manyTables == YesNo.NO, criedAtTerminator == null)
     not Answer(questionId == "INFO_TERMINATOR")
     not Question()
     not Recommendation()
@@ -463,70 +695,70 @@ then
     Question q = new Question();
     q.setId("INFO_TERMINATOR");
     q.setText("You cried when watching Terminator?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
 end
 
+rule "Answer - INFO_TERMINATOR"
+
+when
+    Answer(questionId == "INFO_TERMINATOR", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(criedAtTerminator == null)
+then
+    modify($p) { setCriedAtTerminator($u) }
+end
+
+// Rekomendacje INFOGRAPHIC
 
 rule "INFO-R01 - FF DIN"
 when
-    Answer(questionId == "USE_CASE", value == "INFOGRAPHIC")
-    Answer(questionId == "INFO_CONDENSED", value == "YES")
-    Answer(questionId == "INFO_TABLES", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.INFOGRAPHIC, condensed == YesNo.YES, manyTables == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("INFOGRAPHIC", "FF DIN"));
+    insert(buildRecommendation("FF DIN", $p));
 end
 
 rule "INFO-R02 - Letter Gothic"
 when
-    Answer(questionId == "USE_CASE", value == "INFOGRAPHIC")
-    Answer(questionId == "INFO_CONDENSED", value == "YES")
-    Answer(questionId == "INFO_TABLES", value == "NO")
-    Answer(questionId == "INFO_TERMINATOR", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.INFOGRAPHIC, condensed == YesNo.YES, manyTables == YesNo.NO, criedAtTerminator == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("INFOGRAPHIC", "Letter Gothic"));
+    insert(buildRecommendation("Letter Gothic", $p));
 end
 
 rule "INFO-R03 - OCR"
 when
-    Answer(questionId == "USE_CASE", value == "INFOGRAPHIC")
-    Answer(questionId == "INFO_CONDENSED", value == "YES")
-    Answer(questionId == "INFO_TABLES", value == "NO")
-    Answer(questionId == "INFO_TERMINATOR", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.INFOGRAPHIC, condensed == YesNo.YES, manyTables == YesNo.NO, criedAtTerminator == YesNo.NO)
     not Recommendation()
 then
-    insert(buildRecommendation("INFOGRAPHIC", "OCR"));
+    insert(buildRecommendation("OCR", $p));
 end
 
 rule "INFO-R04 - Baskerville"
 when
-    Answer(questionId == "USE_CASE", value == "INFOGRAPHIC")
-    Answer(questionId == "INFO_CONDENSED", value == "NO")
-    Answer(questionId == "INFO_HUMANISTIC", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.INFOGRAPHIC, condensed == YesNo.NO, humanistic == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("INFOGRAPHIC", "Baskerville"));
+    insert(buildRecommendation("Baskerville", $p));
 end
 
 rule "INFO-R05 - Univers"
 when
-    Answer(questionId == "USE_CASE", value == "INFOGRAPHIC")
-    Answer(questionId == "INFO_CONDENSED", value == "NO")
-    Answer(questionId == "INFO_HUMANISTIC", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.INFOGRAPHIC, condensed == YesNo.NO, humanistic == YesNo.NO)
     not Recommendation()
 then
-    insert(buildRecommendation("INFOGRAPHIC", "Univers"));
+    insert(buildRecommendation("Univers", $p));
 end
 
-
+// ============================================================================
+// GAŁĄŹ 4: NEWSPAPER
+// ============================================================================
 
 rule "NEWS-01 - traditional look"
 when
-    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
+    $p : TypographyProfile(useCase == UseCase.NEWSPAPER, requirements != null, traditional == null)
     not Answer(questionId == "NEWS_TRADITIONAL")
     not Question()
     not Recommendation()
@@ -534,15 +766,24 @@ then
     Question q = new Question();
     q.setId("NEWS_TRADITIONAL");
     q.setText("Do you like it traditional?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - NEWS_TRADITIONAL"
+
+when
+    Answer(questionId == "NEWS_TRADITIONAL", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(traditional == null)
+then
+    modify($p) { setTraditional($u) }
 end
 
 rule "NEWS-02 - heavily used font"
 when
-    Answer(questionId == "NEWS_TRADITIONAL", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.NEWSPAPER, traditional == YesNo.YES, heavilyUsed == null)
     not Answer(questionId == "NEWS_HEAVILY_USED")
     not Question()
     not Recommendation()
@@ -550,15 +791,24 @@ then
     Question q = new Question();
     q.setId("NEWS_HEAVILY_USED");
     q.setText("How about something heavily used?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - NEWS_HEAVILY_USED"
+
+when
+    Answer(questionId == "NEWS_HEAVILY_USED", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(heavilyUsed == null)
+then
+    modify($p) { setHeavilyUsed($u) }
 end
 
 rule "NEWS-03 - something award-winning"
 when
-    Answer(questionId == "NEWS_HEAVILY_USED", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.NEWSPAPER, traditional == YesNo.YES, heavilyUsed == YesNo.NO, awardWinning == null)
     not Answer(questionId == "NEWS_AWARD")
     not Question()
     not Recommendation()
@@ -566,15 +816,24 @@ then
     Question q = new Question();
     q.setId("NEWS_AWARD");
     q.setText("How about something award winning?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - NEWS_AWARD"
+
+when
+    Answer(questionId == "NEWS_AWARD", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(awardWinning == null)
+then
+    modify($p) { setAwardWinning($u) }
 end
 
 rule "NEWS-04 - modern and simple"
 when
-    Answer(questionId == "NEWS_TRADITIONAL", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.NEWSPAPER, traditional == YesNo.NO, modernPlainspoken == null)
     not Answer(questionId == "NEWS_MODERN")
     not Question()
     not Recommendation()
@@ -582,15 +841,24 @@ then
     Question q = new Question();
     q.setId("NEWS_MODERN");
     q.setText("Something modern, yet plainspoken?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - NEWS_MODERN"
+
+when
+    Answer(questionId == "NEWS_MODERN", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(modernPlainspoken == null)
+then
+    modify($p) { setModernPlainspoken($u) }
 end
 
 rule "NEWS-05 - opinion on Spiekermann"
 when
-    Answer(questionId == "NEWS_MODERN", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.NEWSPAPER, traditional == YesNo.NO, modernPlainspoken == YesNo.YES, spiekermannRight == null)
     not Answer(questionId == "NEWS_SPIEKERMANN")
     not Question()
     not Recommendation()
@@ -598,82 +866,78 @@ then
     Question q = new Question();
     q.setId("NEWS_SPIEKERMANN");
     q.setText("Think Mr. Spiekermann is mostly right?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
 end
 
+rule "Answer - NEWS_SPIEKERMANN"
+
+when
+    Answer(questionId == "NEWS_SPIEKERMANN", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(spiekermannRight == null)
+then
+    modify($p) { setSpiekermannRight($u) }
+end
+
+// Rekomendacje NEWSPAPER
 
 rule "NEWS-R01 - Times"
 when
-    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
-    Answer(questionId == "NEWS_TRADITIONAL", value == "YES")
-    Answer(questionId == "NEWS_HEAVILY_USED", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.NEWSPAPER, traditional == YesNo.YES, heavilyUsed == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("NEWSPAPER", "Times"));
+    insert(buildRecommendation("Times", $p));
 end
 
 rule "NEWS-R02 - Miller"
 when
-    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
-    Answer(questionId == "NEWS_TRADITIONAL", value == "YES")
-    Answer(questionId == "NEWS_HEAVILY_USED", value == "NO")
-    Answer(questionId == "NEWS_AWARD", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.NEWSPAPER, traditional == YesNo.YES, heavilyUsed == YesNo.NO, awardWinning == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("NEWSPAPER", "Miller"));
+    insert(buildRecommendation("Miller", $p));
 end
 
 rule "NEWS-R03 - Proforma"
 when
-    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
-    Answer(questionId == "NEWS_TRADITIONAL", value == "YES")
-    Answer(questionId == "NEWS_HEAVILY_USED", value == "NO")
-    Answer(questionId == "NEWS_AWARD", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.NEWSPAPER, traditional == YesNo.YES, heavilyUsed == YesNo.NO, awardWinning == YesNo.NO)
     not Recommendation()
 then
-    insert(buildRecommendation("NEWSPAPER", "Proforma"));
+    insert(buildRecommendation("Proforma", $p));
 end
 
 rule "NEWS-R04 - Gotham"
 when
-    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
-    Answer(questionId == "NEWS_TRADITIONAL", value == "NO")
-    Answer(questionId == "NEWS_MODERN", value == "YES")
-    Answer(questionId == "NEWS_SPIEKERMANN", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.NEWSPAPER, traditional == YesNo.NO, modernPlainspoken == YesNo.YES, spiekermannRight == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("NEWSPAPER", "Gotham"));
+    insert(buildRecommendation("Gotham", $p));
 end
 
 rule "NEWS-R05 - Franklin Gothic"
 when
-    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
-    Answer(questionId == "NEWS_TRADITIONAL", value == "NO")
-    Answer(questionId == "NEWS_MODERN", value == "YES")
-    Answer(questionId == "NEWS_SPIEKERMANN", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.NEWSPAPER, traditional == YesNo.NO, modernPlainspoken == YesNo.YES, spiekermannRight == YesNo.NO)
     not Recommendation()
 then
-    insert(buildRecommendation("NEWSPAPER", "Franklin Gothic"));
+    insert(buildRecommendation("Franklin Gothic", $p));
 end
 
 rule "NEWS-R06 - Proforma"
 when
-    Answer(questionId == "USE_CASE", value == "NEWSPAPER")
-    Answer(questionId == "NEWS_TRADITIONAL", value == "NO")
-    Answer(questionId == "NEWS_MODERN", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.NEWSPAPER, traditional == YesNo.NO, modernPlainspoken == YesNo.NO)
     not Recommendation()
 then
-    insert(buildRecommendation("NEWSPAPER", "Proforma"));
+    insert(buildRecommendation("Proforma", $p));
 end
 
-
+// ============================================================================
+// GAŁĄŹ 5: INVITATION
+// ============================================================================
 
 rule "INV-01 - handwriting"
 when
-    Answer(questionId == "USE_CASE", value == "INVITATION")
+    $p : TypographyProfile(useCase == UseCase.INVITATION, requirements != null, handwritten == null)
     not Answer(questionId == "INV_HANDWRITTEN")
     not Question()
     not Recommendation()
@@ -681,15 +945,24 @@ then
     Question q = new Question();
     q.setId("INV_HANDWRITTEN");
     q.setText("Like something handwritten, do you?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - INV_HANDWRITTEN"
+
+when
+    Answer(questionId == "INV_HANDWRITTEN", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(handwritten == null)
+then
+    modify($p) { setHandwritten($u) }
 end
 
 rule "INV-02 - decorative character"
 when
-    Answer(questionId == "INV_HANDWRITTEN", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.INVITATION, handwritten == YesNo.YES, calligraphic == null)
     not Answer(questionId == "INV_CALLIGRAPHIC")
     not Question()
     not Recommendation()
@@ -697,15 +970,24 @@ then
     Question q = new Question();
     q.setId("INV_CALLIGRAPHIC");
     q.setText("Something calligraphic, maybe?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
 end
 
-rule "INV-03 - something elegant"
+rule "Answer - INV_CALLIGRAPHIC"
+
 when
-    Answer(questionId == "INV_HANDWRITTEN", value == "NO")
+    Answer(questionId == "INV_CALLIGRAPHIC", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(calligraphic == null)
+then
+    modify($p) { setCalligraphic($u) }
+end
+
+rule "INV-03 - something fancy"
+when
+    $p : TypographyProfile(useCase == UseCase.INVITATION, handwritten == YesNo.NO, fancy == null)
     not Answer(questionId == "INV_FANCY")
     not Question()
     not Recommendation()
@@ -713,15 +995,75 @@ then
     Question q = new Question();
     q.setId("INV_FANCY");
     q.setText("How about something a bit fancy?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
+end
+
+rule "Answer - INV_FANCY"
+
+when
+    Answer(questionId == "INV_FANCY", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(fancy == null)
+then
+    modify($p) { setFancy($u) }
+end
+
+rule "INV-05 - thin or thinner"
+when
+    $p : TypographyProfile(useCase == UseCase.INVITATION, handwritten == YesNo.NO, fancy == YesNo.YES, thin == null)
+    not Answer(questionId == "INV_THIN")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("INV_THIN");
+    q.setText("Thin or thinner hairlines?");
+    q.setOptions(getLabels(ThinThinner.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
+    insert(q);
+end
+
+rule "Answer - INV_THIN"
+
+when
+    Answer(questionId == "INV_THIN", $vals : values)
+    $u : ThinThinner(label memberOf $vals) from ThinThinner.values()
+    $p : TypographyProfile(thin == null)
+then
+    modify($p) { setThin($u) }
+end
+
+rule "INV-06 - readability"
+when
+    $p : TypographyProfile(useCase == UseCase.INVITATION, handwritten == YesNo.NO, fancy == YesNo.YES,
+    					   thin == ThinThinner.THINNER, readability == null)
+    not Answer(questionId == "INV_READABILITY")
+    not Question()
+    not Recommendation()
+then
+    Question q = new Question();
+    q.setId("INV_READABILITY");
+    q.setText("Readability?");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
+    insert(q);
+end
+
+rule "Answer - INV_READABILITY"
+
+when
+    Answer(questionId == "INV_READABILITY", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(readability == null)
+then
+    modify($p) { setReadability($u) }
 end
 
 rule "INV-04 - something fun"
 when
-    Answer(questionId == "INV_FANCY", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.INVITATION, handwritten == YesNo.NO, fancy == YesNo.NO, fun == null)
     not Answer(questionId == "INV_FUN")
     not Question()
     not Recommendation()
@@ -729,60 +1071,69 @@ then
     Question q = new Question();
     q.setId("INV_FUN");
     q.setText("Something fun, then?");
-    q.setOption1("YES");
-    q.setOption2("NO");
-    q.setSelectionMode("SINGLE");
+    q.setOptions(getLabels(YesNo.values()));
+    q.setSelectionMode(SelectionMode.SINGLE.getCode());
     insert(q);
 end
 
-rule "INV-R01 - Zapfino"
+rule "Answer - INV_FUN"
+
 when
-    Answer(questionId == "USE_CASE", value == "INVITATION")
-    Answer(questionId == "INV_HANDWRITTEN", value == "YES")
-    Answer(questionId == "INV_CALLIGRAPHIC", value == "YES")
-    not Recommendation()
+    Answer(questionId == "INV_FUN", $vals : values)
+    $u : YesNo(label memberOf $vals) from YesNo.values()
+    $p : TypographyProfile(fun == null)
 then
-    insert(buildRecommendation("INVITATION", "Zapfino"));
+    modify($p) { setFun($u) }
 end
 
-rule "INV-R02 - Palatino"
+// Rekomendacje INVITATION
+
+rule "INV-R01 - Zapfino"
 when
-    Answer(questionId == "USE_CASE", value == "INVITATION")
-    Answer(questionId == "INV_HANDWRITTEN", value == "YES")
-    Answer(questionId == "INV_CALLIGRAPHIC", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.INVITATION, handwritten == YesNo.YES, calligraphic == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("INVITATION", "Palatino"));
+    insert(buildRecommendation("Zapfino", $p));
+end
+
+rule "INV-R02 - FF Erikrighthand"
+when
+    $p : TypographyProfile(useCase == UseCase.INVITATION, handwritten == YesNo.YES, calligraphic == YesNo.NO)
+    not Recommendation()
+then
+    insert(buildRecommendation("FF Erikrighthand", $p));
 end
 
 rule "INV-R03 - Bodoni"
 when
-    Answer(questionId == "USE_CASE", value == "INVITATION")
-    Answer(questionId == "INV_HANDWRITTEN", value == "NO")
-    Answer(questionId == "INV_FANCY", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.INVITATION, handwritten == YesNo.NO, fancy == YesNo.YES, thin == ThinThinner.THIN)
     not Recommendation()
 then
-    insert(buildRecommendation("INVITATION", "Bodoni"));
+    insert(buildRecommendation("Bodoni", $p));
 end
 
 rule "INV-R04 - Didot"
 when
-    Answer(questionId == "USE_CASE", value == "INVITATION")
-    Answer(questionId == "INV_HANDWRITTEN", value == "NO")
-    Answer(questionId == "INV_FANCY", value == "NO")
-    Answer(questionId == "INV_FUN", value == "YES")
+    $p : TypographyProfile(useCase == UseCase.INVITATION, handwritten == YesNo.NO, fancy == YesNo.YES, thin == ThinThinner.THINNER,
+    					   readability == YesNo.NO)
     not Recommendation()
 then
-    insert(buildRecommendation("INVITATION", "Didot"));
+    insert(buildRecommendation("Didot", $p));
 end
 
-rule "INV-R05 - Sabon"
+rule "INV-R06 - Walbaum"
 when
-    Answer(questionId == "USE_CASE", value == "INVITATION")
-    Answer(questionId == "INV_HANDWRITTEN", value == "NO")
-    Answer(questionId == "INV_FANCY", value == "NO")
-    Answer(questionId == "INV_FUN", value == "NO")
+    $p : TypographyProfile(useCase == UseCase.INVITATION, handwritten == YesNo.NO, fancy == YesNo.YES, thin == ThinThinner.THINNER,
+    					   readability == YesNo.YES)
     not Recommendation()
 then
-    insert(buildRecommendation("INVITATION", "Sabon"));
+    insert(buildRecommendation("Walbaum", $p));
+end
+
+rule "INV-R05 - Comic Sans"
+when
+    $p : TypographyProfile(useCase == UseCase.INVITATION, handwritten == YesNo.NO, fancy == YesNo.NO)
+    not Recommendation()
+then
+    insert(buildRecommendation("Comic Sans", $p));
 end
