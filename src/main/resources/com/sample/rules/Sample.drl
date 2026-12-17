@@ -67,8 +67,9 @@ declare Answer
 end
 
 declare Recommendation
-    headline    : String
-    description : String
+    headline    	: String
+    description 	: String
+    summaryAttached : Boolean
 end
 
 declare enum SelectionMode
@@ -147,6 +148,71 @@ function List getLabels(Object[] enumValues) {
     }
     return labels;
 }
+
+
+
+declare QuestionRecord
+    questionId : String
+    text       : String
+end
+
+declare AnswerLog
+    entries : List
+end
+
+declare LoggedAnswer
+    questionId : String
+end
+
+function String joinStrings(List items, String sep) {
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < items.size(); i++) {
+        if (i > 0) sb.append(sep);
+        sb.append(items.get(i));
+    }
+    return sb.toString();
+}
+
+rule "Log - init history"
+salience 30
+when
+    not AnswerLog()
+then
+    insert(new AnswerLog(new ArrayList()));
+end
+
+rule "Log - remember question text"
+salience 20
+when
+    Question($id : id, $txt : text)
+    not QuestionRecord(questionId == $id)
+then
+    insert(new QuestionRecord($id, $txt));
+end
+
+rule "Log - record answer"
+salience 15
+when
+    Answer($qid : questionId, $vals : values)
+    QuestionRecord(questionId == $qid, $txt : text)
+    not LoggedAnswer(questionId == $qid)
+    $log : AnswerLog()
+then
+    $log.getEntries().add("- " + $txt + " -> " + joinStrings($vals, ", "));
+    insert(new LoggedAnswer($qid));
+end
+
+rule "Log - append history to recommendation"
+when
+    $r : Recommendation(summaryAttached == null || summaryAttached == false)
+    $log : AnswerLog()
+then
+    String summary = joinStrings($log.getEntries(), "\n");
+    modify($r) {
+        setDescription($r.getDescription() + "\n\nYour answers:\n" + summary),
+        setSummaryAttached(true)
+    }
+end
 
 // ============================================================================
 // PYTANIA POCZĄTKOWE 

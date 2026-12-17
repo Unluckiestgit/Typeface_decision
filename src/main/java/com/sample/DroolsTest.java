@@ -104,8 +104,8 @@ public class DroolsTest {
         List<JRadioButton> radioButtons = new ArrayList<>();
         List<JCheckBox>    checkBoxes    = new ArrayList<>();
 
-        boolean multiple = "MULTI".equalsIgnoreCase(selectionMode)
-                        || "MULTIPLE".equalsIgnoreCase(selectionMode);
+        boolean multiple = "MULTI".equalsIgnoreCase(selectionMode);
+                       
 
         if (multiple) {
             for (String option : options) {
